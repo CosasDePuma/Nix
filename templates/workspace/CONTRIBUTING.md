@@ -59,23 +59,59 @@ Before even asking for a merge, **every available check must be green**.
 This is not optional. A branch that does not pass all checks is not ready to
 merge, period.
 
-Run the full suite locally and fix everything before requesting the merge:
+The exact commands depend on your project's technology stack and tooling, but
+checks typically cover:
 
+- **Tests**: Unit and integration test suites — 0 failures allowed.
+- **Types / Compilation**: Type checker or compiler passes with zero errors.
+- **Linting**: Linters report zero warnings or errors.
+- **Formatting**: Code formatter passes with no diffs.
+- **Cleanliness / Dead code**: No unused exports, dead code, or unneeded dependencies.
+
+Run the full verification suite locally and fix everything before requesting the merge.
+
+#### Examples by stack
+
+**Node.js / TypeScript (npm / pnpm / yarn / bun):**
 ```bash
 npm run check:test      # unit + integration tests — 0 failures required
 npm run check:types     # TypeScript — zero type errors
-npm run check:lint      # Biome linter — zero warnings
-npm run check:format    # Biome formatter — no diffs
-npm run check:deadcode  # Knip — no unused exports or files
-```
-
-Or run them all at once:
-
-```bash
+npm run check:lint      # linter (Biome, ESLint) — zero warnings
+npm run check:format    # formatter (Biome, Prettier) — no diffs
+npm run check:deadcode  # dead code (Knip) — no unused exports or files
+# Or run all checks at once if defined:
 npm run check
 ```
 
-If **any** of these commands exits with a non-zero code, the branch is not
+**Rust (Cargo):**
+```bash
+cargo test              # unit + integration tests
+cargo clippy -- -D warnings  # linter — zero warnings
+cargo fmt --check       # formatter — no diffs
+```
+
+**Python:**
+```bash
+pytest                  # test suite — 0 failures required
+mypy .                  # type checking — zero errors
+ruff check .            # linter — zero warnings
+ruff format --check .   # formatter — no diffs
+```
+
+**Go:**
+```bash
+go test ./...           # test suite — 0 failures required
+golangci-lint run       # linter — zero issues
+test -z "$(gofmt -s -l .)"  # formatter — no diffs
+```
+
+**General / Polyglot (Make, Just, Nix):**
+```bash
+make check              # or make test / just check
+nix flake check         # for Nix-based projects
+```
+
+If **any** check command exits with a non-zero code, the branch is not
 mergeable. Fix the issues, commit the fixes on the same branch, and re-run
 until everything is clean. Do not ask for a merge with known failures, do not
 ask for exceptions, and do not skip a check because it "is not related to my
@@ -192,7 +228,8 @@ git merge --no-ff feat/ssl-detection -m "Merge branch 'feat/ssl-detection' into 
     git commit -m "feat(scope): do something specific"
 
 4.  Run all checks — fix until green
-    npm run check && npm run check:test
+    # Run the checks for your project (e.g. npm test, cargo test, pytest, make check)
+    <project-check-commands>
 
 5.  Push the branch (never main) and ask for a merge
     git push origin feat/my-feature
