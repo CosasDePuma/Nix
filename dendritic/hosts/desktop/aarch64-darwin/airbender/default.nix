@@ -28,6 +28,7 @@
       software-whatsapp
       software-wireguard
       software-wisprflow
+      software-xcode
       # keep-sorted end
     ];
 
