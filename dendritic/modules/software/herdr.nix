@@ -1,6 +1,7 @@
 {inputs, ...}: {
   flake = {
     darwinModules.software-herdr = {
+      imports = [inputs.self.darwinModules.software-herdr-core];
       homebrew.brews = ["herdr"];
       homebrew.casks = ["herdr-app"];
     };
