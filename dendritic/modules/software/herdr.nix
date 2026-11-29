@@ -2,6 +2,7 @@
   flake = {
     darwinModules.software-herdr = {
       homebrew.brews = ["herdr"];
+      homebrew.casks = ["herdr-app"];
     };
 
     homeManagerModules.software-herdr = {

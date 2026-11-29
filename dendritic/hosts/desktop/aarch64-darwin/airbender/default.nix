@@ -15,6 +15,7 @@
       software-claude
       software-cleanmymac
       software-discord
+      software-herdr
       software-homebrew
       software-homemanager
       software-obsidian
