@@ -358,6 +358,26 @@
         "type": "github"
       }
     },
+    "openbot": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796057254,
+        "narHash": "sha256-F+/+aMFJSCJJDojSuR+mKhO/ZPW5vHMWxohPYPMv//s=",
+        "owner": "nightly-labs",
+        "repo": "openbot",
+        "rev": "17af3a593a572d77142a63777ee691538e686002",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nightly-labs",
+        "repo": "openbot",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "agenix": "agenix",
@@ -372,6 +392,7 @@
         "microvm": "microvm",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs_3",
+        "openbot": "openbot",
         "treefmt-nix": "treefmt-nix_2"
       }
     },
