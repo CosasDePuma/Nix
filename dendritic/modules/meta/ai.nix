@@ -4,7 +4,6 @@
     "software-antigravity"
     "software-chatgpt"
     "software-claude"
-    "software-herdr"
     "software-ollama"
     "software-opencode"
     "software-openspec"

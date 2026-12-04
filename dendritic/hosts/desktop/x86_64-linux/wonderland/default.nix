@@ -17,6 +17,7 @@
       settings-nix
       software-brave
       software-discord
+      software-herdr
       software-homemanager
       software-networkmanager
       software-spotify
@@ -44,6 +45,7 @@
         rice-omarchy
         software-brave
         software-discord
+        software-herdr
         software-spotify
         software-vscode
         software-windowsvm

@@ -15,7 +15,6 @@
       software-claude
       software-cleanmymac
       software-discord
-      software-herdr
       software-homebrew
       software-homemanager
       software-obsidian
@@ -25,6 +24,7 @@
       software-sudo
       software-tailscale
       software-unar
+      software-vscode
       software-warp
       software-whatsapp
       software-wireguard
@@ -42,6 +42,7 @@
         profile-cosasdepuma
         profile-work
         software-spotify
+        software-vscode
         software-warp
         software-zed
         # keep-sorted end
