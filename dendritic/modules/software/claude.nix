@@ -15,7 +15,10 @@
         enable = lib.mkDefault true;
         package = lib.mkDefault inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
         enableMcpIntegration = lib.mkDefault true;
-        settings.includeCoAuthoredBy = lib.mkDefault false;
+        settings = {
+          env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = lib.mkDefault "1";
+          includeCoAuthoredBy = lib.mkDefault false;
+        };
       };
     };
 
