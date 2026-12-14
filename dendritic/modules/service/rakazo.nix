@@ -9,7 +9,7 @@
     pkgs,
     ...
   }: let
-    tag = "v0.2.0";
+    tag = "v0.30.0";
     appImage = lib.mkDefault "ghcr.io/elie222/rakazo/app:${tag}";
 
     stateDir = "/var/lib/rakazo";
@@ -42,6 +42,8 @@
     appEnvironment = {
       NODE_ENV = "production";
       DATA_DIR = "/data";
+      API_URL = lib.mkDefault origin;
+      WEB_ORIGIN = lib.mkDefault origin;
       SANDBOX_PROVIDER = lib.mkDefault "docker";
       SANDBOX_SUPERVISOR_URL = "http://rakazo-supervisor:7091";
       SECRET_STORE = lib.mkDefault "encrypted";
@@ -109,16 +111,32 @@
         };
       };
 
+      # Only the one-shot migrator gets the owner login. It creates the
+      # restricted rakazo_app role before either runtime can use it.
+      rakazo-migrate = {
+        image = appImage;
+        workdir = "/app/apps/api";
+        cmd = ["pnpm" "db:deploy"];
+        environmentFiles = ["${secretsDir}/migrate.env"];
+        networks = ["rakazo-data"];
+        dependsOn = ["rakazo-postgres"];
+        extraOptions =
+          ["--cap-drop=ALL"]
+          ++ hardening {
+            memory = "1536m";
+            pids = 256;
+          };
+      };
+
       rakazo-api = {
         image = appImage;
-        cmd = ["bash" "-lc" "pnpm --filter @rakazo/db exec prisma migrate deploy && pnpm --filter @rakazo/api start"];
+        workdir = "/app/apps/api";
+        cmd = ["node" "--enable-source-maps" "dist/index.js"];
         environment =
           appEnvironment
           // {
             API_HOST = "0.0.0.0";
             BETTER_AUTH_URL = lib.mkDefault origin;
-            WEB_ORIGIN = lib.mkDefault origin;
-            API_URL = lib.mkDefault origin;
             AUTH_PASSWORD_ENABLED = lib.mkDefault "true";
             # Only read on the API's first start; close it afterwards from the UI.
             SIGNUPS_ENABLED = lib.mkDefault "true";
@@ -126,7 +144,7 @@
         environmentFiles = ["${secretsDir}/app.env"];
         volumes = ["${dataDir}:/data"];
         networks = ["rakazo-app" "rakazo-data"];
-        dependsOn = ["rakazo-postgres" "rakazo-supervisor"];
+        dependsOn = ["rakazo-migrate" "rakazo-supervisor"];
         extraOptions =
           ["--cap-drop=ALL"]
           ++ hardening {
@@ -137,7 +155,8 @@
 
       rakazo-worker = {
         image = appImage;
-        cmd = ["pnpm" "--filter" "@rakazo/worker" "start"];
+        workdir = "/app/apps/worker";
+        cmd = ["node" "--enable-source-maps" "--max-semi-space-size=64" "dist/index.js"];
         environment =
           appEnvironment
           // {
@@ -160,9 +179,12 @@
 
       rakazo-web = {
         image = appImage;
-        cmd = ["pnpm" "--filter" "@rakazo/web" "preview" "--host" "0.0.0.0" "--port" "5173"];
+        workdir = "/app/apps/web";
+        cmd = ["node_modules/.bin/vite" "preview" "--host" "0.0.0.0" "--port" "5173"];
+        volumes = ["rakazo-webassets:/app/apps/web/asset-archive"];
         environment = {
           NODE_ENV = "production";
+          RAYON_NUM_THREADS = "4";
           API_PROXY_TARGET = "http://rakazo-api:3100";
           RAKAZO_HOST = lib.mkDefault "localhost";
           RAKAZO_IMAGE_TAG = tag;
@@ -212,12 +234,14 @@
               [ -s "${secretsDir}/$1" ] || ${pkgs.openssl}/bin/openssl rand -hex "$2" > "${secretsDir}/$1"
             }
             gen postgres-password 16
+            gen postgres-app-password 32
             gen better-auth-secret 32
             gen encryption-key 32
             gen screen-proxy-secret 32
             gen supervisor-token 32
 
             read -r pg < ${secretsDir}/postgres-password
+            read -r app_pg < ${secretsDir}/postgres-app-password
             read -r auth < ${secretsDir}/better-auth-secret
             read -r enc < ${secretsDir}/encryption-key
             read -r screen < ${secretsDir}/screen-proxy-secret
@@ -227,7 +251,11 @@
             printf 'SANDBOX_SUPERVISOR_TOKEN=%s\n' "$supervisor" > ${secretsDir}/supervisor.env
             printf 'SCREEN_PROXY_SECRET=%s\n' "$screen" > ${secretsDir}/web.env
             {
-              printf 'DATABASE_URL=postgres://rakazo:%s@rakazo-postgres:5432/rakazo\n' "$pg"
+              printf 'DATABASE_URL=postgres://rakazo_app:%s@rakazo-postgres:5432/rakazo\n' "$app_pg"
+              printf 'DATABASE_MIGRATION_URL=postgres://rakazo:%s@rakazo-postgres:5432/rakazo\n' "$pg"
+            } > ${secretsDir}/migrate.env
+            {
+              printf 'DATABASE_URL=postgres://rakazo_app:%s@rakazo-postgres:5432/rakazo\n' "$app_pg"
               printf 'BETTER_AUTH_SECRET=%s\n' "$auth"
               printf 'ENCRYPTION_KEY=%s\n' "$enc"
               printf 'SCREEN_PROXY_SECRET=%s\n' "$screen"
@@ -278,13 +306,28 @@
             exit 1
           '';
         };
+        docker-rakazo-migrate = {
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          preStart = let
+            docker = "${config.virtualisation.docker.package}/bin/docker";
+          in ''
+            for attempt in $(seq 1 60); do
+              ${docker} exec rakazo-postgres pg_isready -h 127.0.0.1 -U rakazo && exit 0
+              sleep 2
+            done
+            exit 1
+          '';
+        };
         docker-rakazo-supervisor = {
           after = ["rakazo-computer-image.service"];
           requires = ["rakazo-computer-image.service"];
         };
       }
       (lib.genAttrs
-        (map (name: "docker-rakazo-${name}") ["postgres" "supervisor" "api" "worker" "web"])
+        (map (name: "docker-rakazo-${name}") ["postgres" "supervisor" "migrate" "api" "worker" "web"])
         (_: {
           after = ["rakazo-networks.service" "rakazo-secrets.service"];
           requires = ["rakazo-networks.service" "rakazo-secrets.service"];

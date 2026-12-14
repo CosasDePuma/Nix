@@ -36,7 +36,7 @@
       ]
     },
 
-    // 3. Agents: solo Paperclip y Rakazo a través de Caddy en router (443); los puertos 3100 y 5173 directos no
+    // 3. Agents: acceso a Rakazo por Caddy en router (443), sin acceso directo al puerto 5173
     {
       "action": "accept",
       "src": ["tag:agents"],
