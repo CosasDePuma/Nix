@@ -20,6 +20,10 @@
 
     backend = config.virtualisation.oci-containers.backend;
     runtime = "${config.virtualisation.${backend}.package}/bin/${backend}";
+    databaseUnits =
+      lib.optional hasPaperclip "${backend}-paperclip.service"
+      ++ lib.optional hasRakazo "${backend}-rakazo-postgres.service"
+      ++ lib.optional (headscale.enable or false) "headscale.service";
 
     # Ephemeral: rewritten on every run, only ever read by borg.
     dumpDir = "/var/backup/borg";
@@ -84,6 +88,9 @@
       (lib.mkIf hasDumps {
         borgbackup-dumps = {
           description = "Dump live databases for borg";
+          # A persistent timer can catch up while images are still being pulled.
+          after = databaseUnits;
+          requires = databaseUnits;
           serviceConfig = {
             Type = "oneshot";
             UMask = "0077";
@@ -101,6 +108,8 @@
               # Upstream's own backup command, run where the embedded
               # PostgreSQL lives; it writes into the container's data volume.
               ''
+                ${pkgs.curl}/bin/curl -fsS --retry 30 --retry-connrefused --retry-delay 2 --max-time 5 \
+                  -o /dev/null http://127.0.0.1:3100/api/health
                 rm -rf ${paperclipDir}/borg-dump
                 ${runtime} exec -u node -w /app paperclip pnpm -s paperclipai db:backup --dir /paperclip/borg-dump --filename-prefix paperclip
                 mv ${paperclipDir}/borg-dump/paperclip-*.sql.gz ${dumpDir}/paperclip.sql.gz

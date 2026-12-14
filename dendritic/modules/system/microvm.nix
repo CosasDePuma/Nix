@@ -30,6 +30,9 @@
       ];
     };
 
+    # Only the host can collect garbage from the read-only, shared store.
+    nix.gc.automatic = lib.mkOverride 900 false;
+
     # Impermanence bind-mounts host keys and machine-id from here at boot.
     fileSystems."/nix/persist".neededForBoot = true;
 

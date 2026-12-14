@@ -78,6 +78,9 @@
       "${config.virtualisation.oci-containers.backend}-paperclip" = {
         after = ["paperclip-secrets.service"];
         requires = ["paperclip-secrets.service"];
+        # Podman stages several GiB of layers before importing this image.
+        # Use the persistent container filesystem instead of the RAM-backed root.
+        environment.TMPDIR = lib.mkDefault "/var/lib/containers";
         serviceConfig.TimeoutStopSec = lib.mkDefault 120;
       };
     };
