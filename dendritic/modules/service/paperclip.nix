@@ -16,7 +16,7 @@
     imports = with inputs.self.nixosModules; [software-podman];
 
     virtualisation.oci-containers.containers.paperclip = {
-      image = lib.mkDefault "ghcr.io/paperclipai/paperclip:2026.1012.0";
+      image = lib.mkDefault "ghcr.io/paperclipai/paperclip:2026.1207.0";
       environment = {
         PAPERCLIP_HOME = "/paperclip";
         PAPERCLIP_DEPLOYMENT_MODE = lib.mkDefault "authenticated";
