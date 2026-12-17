@@ -6,7 +6,7 @@
   flake = {
     darwinModules.software-antigravity = {pkgs, ...}: {
       environment.systemPackages = [inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli];
-      homebrew.casks = ["google-gemini"];
+      homebrew.casks = ["antigravity"];
     };
 
     homeManagerModules.software-antigravity = {pkgs, ...}: {

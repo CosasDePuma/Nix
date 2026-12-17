@@ -10,6 +10,7 @@
       settings-locale
       settings-macos
       settings-nix
+      software-antigravity
       software-bitwarden
       software-chatgpt
       software-claude
