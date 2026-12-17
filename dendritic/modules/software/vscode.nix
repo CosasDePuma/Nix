@@ -20,7 +20,6 @@
             enableMcpIntegration = true;
             extensions = with pkgs.vscode-extensions;
               [
-                github.copilot-chat
                 gruntfuggly.todo-tree
                 jnoortheen.nix-ide
                 mkhl.direnv
