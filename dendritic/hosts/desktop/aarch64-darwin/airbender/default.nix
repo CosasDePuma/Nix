@@ -19,7 +19,6 @@
       software-homebrew
       software-homemanager
       software-obsidian
-      software-openbot
       software-podman
       software-steam
       software-sudo
